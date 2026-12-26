@@ -148,7 +148,9 @@ TIMES.forEach(t => t[2] = nb(t[2])); SLITS.forEach(t => t[1] = nb(t[1]));
 const ASA = [12, 16, 20, 25, 32, 40, 50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200];
 const SPT = [1000, 500, 250, 125, 60, 30, 15, 8, 4, 2, 1].map(v => 1 / v), SPN = ['1/1000 s', '1/500 s', '1/250 s', '1/125 s', '1/60 s', '1/30 s', '1/15 s', '1/8 s', '1/4 s', '1/2 s', '1 s', 'X · 1/100 s', 'B · pose', 'O · 1/100 s'];
 const APN = ['1,4', '2', '2,8', '4', '5,6', '8', '11', '16'], AF = i => 1.4142 * 2 ** (i / 2), apn = v => v % 1 ? ['', '2,4', '3,4', '4,8', '6,7', '9,5', '13'][Math.floor(v)] : APN[v];
-let S = { ch: 'appareil', view: 'face', part: null, proc: 'film', step: {}, dial: { i: 3, hand: true }, t: 0, slit: 0, sim: { m: 'A', sp: 3, ap: 5, fo: .775, ev: 14, asa: 9, co: 0, n: 1 } };
+// réglages de départ du simulateur : mode A, f/16, 2 m, plein soleil IL 14, 400 ASA, correction 0
+const DEF = { m: 'A', sp: 3, ap: 7, fo: .775, ev: 14, asa: 15, co: 0 };
+let S = { ch: 'appareil', view: 'face', part: null, proc: 'film', step: {}, dial: { i: 3, hand: true }, t: 0, slit: 0, sim: { ...DEF, n: 1 } };
 const chapters = ['appareil', 'gestes', 'vitesses', 'exposer', 'interieur'];
 
 // ============================ Scène 3D ============================
@@ -157,7 +159,7 @@ const cam = { th: 28, el: 16, r: 60, x: .3, y: 3.9, z: 1 }, goal = { ...cam }; l
 const VIEWS = {
   face: { th: 5, el: 17, x: .2, y: 3.9, z: 2.2, hw: 8.4, hh: 5.8 }, dessus: { th: 180, el: 72, x: 0, y: 6, z: 1.6, hw: 8.4, hh: 6.4 },
   dos: { th: 193, el: 12, x: -.1, y: 4, z: -1, hw: 8.4, hh: 5.4 }, dessous: { th: 8, el: -58, x: 0, y: 1.6, z: 1.4, hw: 8.4, hh: 6 },
-  vitesses: { th: 180, el: 64, x: -2.9, y: 6.5, z: -.2, hw: 3.5, hh: 2.7 }, interieur: { th: 68, el: 10, x: .7, y: 4.1, z: 2, hw: 6.3, hh: 4.9 }, rideaux: { th: 30, el: 10, x: .9, y: 3.2, z: -.4, hw: 4.4, hh: 3.7 }
+  vitesses: { th: 180, el: 68, x: -2.95, y: 6.75, z: -.15, hw: 2.35, hh: 1.8 }, interieur: { th: 68, el: 10, x: .7, y: 4.1, z: 2, hw: 6.3, hh: 4.9 }, rideaux: { th: 30, el: 10, x: .9, y: 3.2, z: -.4, hw: 4.4, hh: 3.7 }
 };
 const stage = $('#stage'), wide = () => stage.clientWidth >= 620;
 const FOV = 24, tan = Math.tan(FOV / 2 * Math.PI / 180);
@@ -196,7 +198,7 @@ function init3D() {
   const contact = new T.Mesh(new T.PlaneGeometry(22, 11), contactM); contact.rotation.x = -Math.PI / 2; contact.position.set(0, -.03, -.1); contact.renderOrder = -1; sc.add(contact);
   let seen = 0, seenGoal = 0; // apparition de la table, une fois sa texture chargée
   (async () => { const b = await (await fetch('table.jpg')).blob(), im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; tableM.map = t; tableM.needsUpdate = true; })().catch(() => tableM.color.set(0x5a3d2a)).then(() => { seenGoal = 1; invalidate(); });
-  X = buildXD7(T); sc.add(X.root); P = { ...X.REST }; Q = { ...X.REST };
+  X = buildXD7(T); sc.add(X.root, X.deck); P = { ...X.REST }; Q = { ...X.REST };
   Object.entries(X.parts).forEach(([k, a]) => a.flat().forEach(o => o.userData.k = k));
   $('#load').remove();
 
@@ -220,7 +222,7 @@ function init3D() {
   const end = e => {
     if (!pts.delete(e.pointerId) || moved > 5 || e.type !== 'pointerup') return;
     const b = cv.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), C);
-    for (const h of ray.intersectObject(X.root, true)) { let o = h.object, vis = true, k; for (let q = o; q; q = q.parent) { if (!q.visible) vis = false; k ||= q.userData.k; } if (!vis || !h.object.isMesh || (P.ghost > .4 && !k)) continue; if (k) pick(k); break; }
+    for (const h of ray.intersectObjects([X.root, X.deck], true)) { let o = h.object, vis = true, k; for (let q = o; q; q = q.parent) { if (!q.visible) vis = false; k ||= q.userData.k; } if (!vis || !h.object.isMesh || (P.ghost > .4 && !k)) continue; if (k) pick(k); break; }
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * .0012), .35, 1.8); invalidate(); }, { passive: false });
@@ -260,7 +262,7 @@ function init3D() {
     const cg = { ...goal, r: goal.r * zoom }; for (const k in cam) { const d = cg[k] - cam[k]; if (Math.abs(d) > .004) { cam[k] += d * (calm ? 1 : 1 - Math.exp(-dt * 4.5)); live = true; } }
     if (seen !== seenGoal) { seen = calm ? seenGoal : Math.min(seenGoal, seen + dt * 1.6); live = true; }
     if (live) dirty = Math.max(dirty, 1); if (!dirty || !W) return; dirty--;
-    const sh = X.pose(P, ms / 1000); if (sun.castShadow !== sh) sun.castShadow = sh; const real = seen * (1 - P.ghost), under0 = clamp((cam.el + 5) / 8, 0, 1); tableM.opacity = real * under0; contactM.opacity = real * under0 * .85; table.visible = contact.visible = real * under0 > .01; light(S.ch === 'interieur' ? null : selected());
+    const sh = X.pose(P, ms / 1000); if (sun.castShadow !== sh) sun.castShadow = sh; const real = seen * (1 - P.ghost), under0 = clamp((cam.el + 5) / 8, 0, 1); tableM.opacity = real * under0; contactM.opacity = real * under0 * .85; const lone = S.ch === 'vitesses'; X.lone(lone); table.visible = contact.visible = !lone && real * under0 > .01; light(S.ch === 'interieur' ? null : selected());
     X.cell.emissiveIntensity = S.ch === 'interieur' && S.t > .27 && S.t < .4 ? 1.6 : .25;
     const a = cam.th * Math.PI / 180, e = cam.el * Math.PI / 180; C.position.set(cam.x + cam.r * Math.sin(a) * Math.cos(e), cam.y + cam.r * Math.sin(e), cam.z + cam.r * Math.cos(a) * Math.cos(e)); C.lookAt(cam.x, cam.y, cam.z); C.updateMatrixWorld();
     R.render(sc, C); labels();
@@ -469,7 +471,7 @@ const snapState = () => JSON.parse(JSON.stringify(S)), keep = () => window.claud
 function show() {
   const h = location.hash.slice(1).replace('preparer', 'gestes'); if (chapters.includes(h)) S.ch = h; stopAll(); busy = blackout = playing = false;
   $$('main>section').forEach(s => s.classList.toggle('on', s.id === 's-' + S.ch)); $$('#nav a').forEach(a => a.hash === '#' + S.ch ? (a.setAttribute('aria-current', 'page'), $('#nav').scrollTo({ left: a.offsetLeft - 60 })) : a.removeAttribute('aria-current'));
-  const eye = S.ch === 'exposer'; stage.classList.toggle('eye', eye); document.body.classList.toggle('eye', eye); $('#hint').textContent = S.ch === 'vitesses' ? 'Touchez le barillet pour passer au cran suivant' : 'Glissez pour tourner, molette ou pincement pour zoomer';
+  const eye = S.ch === 'exposer'; stage.classList.toggle('eye', eye); stage.classList.toggle('lone', S.ch === 'vitesses'); document.body.classList.toggle('eye', eye); $('#hint').textContent = S.ch === 'vitesses' ? 'Touchez le barillet pour passer au cran suivant' : 'Glissez pour tourner, molette ou pincement pour zoomer';
   $('#panel').scrollTop = 0; if (X && S.ch !== 'interieur') { Object.assign(Q, X.REST); X.cTex.redraw('S'); X.asaTex.redraw('100'); } $$('#views button').forEach(b => b.setAttribute('aria-pressed', S.ch === 'appareil' && b.dataset.v === S.view));
   if (S.ch === 'appareil') tour(); else if (S.ch === 'gestes') procs(); else if (S.ch === 'vitesses') { look('vitesses'); speeds(); } else if (eye) sim(); else if (S.ch === 'interieur') { bare = false; look('interieur'); mech(); slits(); }
 }
@@ -484,6 +486,7 @@ $('#play').onclick = () => { if (S.t >= 1) S.t = 0; playing = !playing; whole();
 $('#i-t').oninput = e => { playing = false; S.t = +e.target.value; mech(); };
 $$('#slit button').forEach(b => b.onclick = () => { S.slit = +b.dataset.s; slits(); playing = false; S.t = [.625, .655, .69][S.slit]; if (!bare) { bare = true; look('rideaux'); } mech(); });
 $$('#views button').forEach(b => b.onclick = () => { if (S.ch === 'appareil') { S.view = b.dataset.v; S.part = null; tour(); } else look(b.dataset.v); });
+$('#reset').onclick = () => { Object.assign(S.sim, DEF); sim(); };
 $$('#modes button').forEach(b => b.onclick = () => { S.sim.m = b.dataset.m; if (b.dataset.m === 'S') S.sim.ap = 7; sim(); });
 for (const [id, k] of [['ap', 'ap'], ['sp', 'sp'], ['fo', 'fo'], ['ev', 'ev'], ['as', 'asa'], ['co', 'co']]) $('#i-' + id).oninput = e => { let v = +e.target.value; if (k === 'ap' && v === .5) v = S.sim.ap < .5 ? 1 : 0; S.sim[k] = v; sim(); };
 { const f = $('#fire'), down = () => { if (S.sim.sp === 12 && !busy && !held) { held = performance.now(); blackout = true; return true; } }, upp = () => { if (!held) return false; const t = Math.max(.05, (performance.now() - held) / 1000); held = 0; release(t); return true; }; let skip = false;

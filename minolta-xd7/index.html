@@ -56,7 +56,7 @@ nav a:hover{color:var(--blue)}nav a[aria-current]{color:var(--blue);border-color
 #hint{position:absolute;right:16px;bottom:16px;margin:0;font-size:13px;line-height:1.3;max-width:166px;text-align:right;background:#0c0d10c4;border-radius:3px;padding:6px 8px;pointer-events:none}
 #load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;margin:0;font-size:17px;pointer-events:none}
 @media(max-width:899px){#views{left:10px;bottom:10px}#views button{min-height:36px;padding:0 11px}#hint{display:none}}
-#finder{display:none}
+#finder,#stage.lone #views{display:none}
 #stage.eye>:not(#finder){display:none!important}
 #stage.eye #finder{position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:14px;padding:18px 20px}
 #vf{width:100%;height:100%;object-fit:contain;display:block}
@@ -160,7 +160,7 @@ main a{color:var(--blue)}.src{font-size:14px;color:var(--mut);margin-top:30px;pa
 </section>
 
 <style>
-.shoot{display:grid;margin:12px 0 14px}
+.shoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:12px 0 14px}#reset{padding:0 13px;font-size:15px}
 #fire{min-height:54px;border:0;border-radius:4px;background:var(--red);color:#fff;font-weight:700;font-size:17px;user-select:none;-webkit-user-select:none;touch-action:none}
 #fire:hover{filter:brightness(1.08)}
 #say{min-height:76px;margin:0 0 6px}#say b{font-weight:700}
@@ -185,10 +185,10 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 <section id="s-exposer">
   <h2>Exposer, l’œil au viseur</h2>
   <p class="lead">Voici ce que vous voyez dans le viseur, avec les réglages de l’appareil qui donnent cette vue.</p>
-  <div class="shoot"><button id="fire">Déclencher</button></div>
+  <div class="shoot"><button id="fire">Déclencher</button><button class="btn" id="reset">Réinitialiser réglages</button></div>
   <p id="say" aria-live="polite"></p>
   <div class="seg" id="modes" role="group" aria-label="Sélecteur de mode">
-    <button data-m="M"><b>M</b>Manuel</button><button data-m="A"><b>A</b>Priorité diaphragme</button><button data-m="S"><b>S</b>Priorité vitesse</button>
+    <button data-m="A"><b>A</b>Priorité diaphragme</button><button data-m="S"><b>S</b>Priorité vitesse</button><button data-m="M"><b>M</b>Manuel</button>
   </div>
   <p id="modetxt"></p>
   <div id="rows">

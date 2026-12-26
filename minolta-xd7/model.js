@@ -194,16 +194,17 @@ function buildXD7(T) {
   // --- Dessus : vitesses, mode, déclencheur, levier ---------------------------
   const DX = -3.16, DZ = -.15, SP = ['1000', '500', '250', '125', '60', '30', '15', '8', '4', '2', '1', 'X', 'B', 'O'];
   const pol = (a, r) => [-r * Math.cos(a * D), r * Math.sin(a * D)]; // angle « vu de l'arrière »
-  const deck = grp([DX, 6.4, DZ]);
-  const sect = []; for (let a = 166; a <= 246; a += 5) sect.push([...pol(a, 1.92), 0]); for (let a = 246; a >= 166; a -= 5) sect.push([...pol(a, 1.2), 0]);
-  add(extY(plan(sect), 0, .3, .02), black, deck);
+  const deckG = new T.Group(), deck = grp([DX, 6.4, DZ], deckG);
+  const sect = (from, to) => { const p = []; for (let a = from; a <= to; a += 5) p.push([...pol(a, 1.92), 0]); for (let a = to; a >= from; a -= 5) p.push([...pol(a, 1.2), 0]); return plan(p); };
+  const modeP = add(extY(sect(166, 246), 0, .3, .02), black, deck);
+  const loneTab = tag('repereV', grp([0, 0, 0], deck)); add(extY(sect(167, 192), 0, .3, .02), black, loneTab); { const [x, z] = pol(179.5, 1.62); add(rbox(.34, .04, .17, .02), white, loneTab, { p: [x, .3, z] }); } loneTab.visible = false;
   const mTex = canvas(512, 512, (g, w) => {
     const k = w / 4, c = w / 2, put = (t, a, r, s, col, rot) => { g.save(); g.translate(c + r * k * Math.cos(a * D), c - r * k * Math.sin(a * D)); g.rotate(rot * D); g.font = font(s); g.fillStyle = col; g.fillText(t, 0, 3); g.restore(); };
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = '#f3f3ee'; g.beginPath(); g.roundRect(c - 1.78 * k, c - 12, 44, 24, 11); g.fill();
     put('M', 199, 1.66, 42, '#f3f3ee', -19); put('A', 216, 1.68, 42, '#ffb032', -36); put('S', 235, 1.68, 42, '#45d36a', -55);
   });
-  topDecal(4, 4, mTex, deck, [0, .315, 0]);
+  const modeD = topDecal(4, 4, mTex, deck, [0, .315, 0]);
   const modeL = tag('mode', grp([0, 0, 0], deck)); { const [x, z] = pol(180, 2.08); add(rbox(.5, .34, .44, .08), black, modeL, { p: [x, .18, z] }); add(cylY(.11, .03, .35), white, modeL, { p: [x, 0, z] }); }
   const dial = tag('vitesses', grp([0, .1, 0], deck)); const dg = add(extY(gear(1.34, 40, .06), 0, .48, .02), chrome, dial); add(cylY(1.27, .05, .46), black, dial);
   const dTex = canvas(768, 768, (g, w) => {
@@ -361,5 +362,6 @@ function buildXD7(T) {
     const on = P.mirror; mV.opacity = g * cl(1 - on * 3); mF.opacity = g * cl(on * 3 - 2) * (P.c1 > .5 && P.c2 < .5 ? 1 : .0); rayT.offset.x = -(time || 0) * .9;
     return g < .4;
   }
-  return { root, parts, pose, REST, asaTex, cTex, dTex, SP, AP, textures: [asaTex, cTex, dTex, mTex, xd, nTex, memoT, lab], cell: gold };
+  const lone = on => { root.visible = !on; modeP.visible = modeD.visible = modeL.visible = !on; loneTab.visible = on; };
+  return { root, deck: deckG, lone, parts, pose, REST, asaTex, cTex, dTex, SP, AP, textures: [asaTex, cTex, dTex, mTex, xd, nTex, memoT, lab], cell: gold };
 }
